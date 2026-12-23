@@ -714,12 +714,7 @@ if [ $doInstall == 1 ]; then
 		echo -e "\e[91mUnable to install dependencies! \e[0m" | tee -a $logfile
 		exit;
 	fi	
-	# fixup permissions on sandbox file if it exists
-	if [ -f node_modules/electron/dist/chrome-sandbox ]; then
-		 echo "fixing sandbox permissions" >>$logfile
-		 sudo chown root node_modules/electron/dist/chrome-sandbox 2>/dev/null
-		 sudo chmod 4755 node_modules/electron/dist/chrome-sandbox 2>/dev/null
-	fi
+
 	# assume electron installed ok
 	el_installed=$true
 	# if the folder isn't there, then we have problems
@@ -741,9 +736,15 @@ if [ $doInstall == 1 ]; then
 				npm install  --no-save electron@44.5.1 >>$logfile 2>&1
 			fi
 		fi
+
 		if [ ! -e node_modules/@electron/rebuild ]; then	  
 			npm install @electron/rebuild >>$logfile 2>&1
 		fi  
+	fi
+	if [ -f node_modules/electron/dist/chrome-sandbox ]; then
+		 echo "fixing sandbox permissions" >>$logfile
+		 sudo chown root node_modules/electron/dist/chrome-sandbox 2>/dev/null
+		 sudo chmod 4755 node_modules/electron/dist/chrome-sandbox 2>/dev/null
 	fi
 	# if one of the older devices, fix the start script to execute in serveronly mode
 	if [ "$ARM" == "armv6l" -o "$ARM" == "i686" -o $el_installed == $false ]; then
