@@ -1060,36 +1060,55 @@ if [ -d ~/$mfn ]; then
 											sudo chown root node_modules/electron/dist/chrome-sandbox 2>/dev/null
 											sudo chmod 4755 node_modules/electron/dist/chrome-sandbox 2>/dev/null
 										fi
+										# check if old version was less than 2.35
+										$(verlte "2.35.0" "$local_version")
+										r=$?
+										if [ $r == 1 ]; then
+											# does the config.js.template file exist
+											# it is no longer used
+											if [ -e config/config.js.template ]; then
+												echo "the config.js.template function is now done directly with config.js"
+												echo "the config.env is used unchanged"
+												echo "to do this, you copy config.js.template to config.js, and edit config.js from now on"
+												echo  -e \n
+												read -p "want me to do the copy for you now?  (y/N)?" template_choice
+												template_choice="${template_choice:=n}"
+												if [ ${template_choice,,} == 'y' ]; then
+													cp config/config.js.template config/config.js
+													mv -f config/config.js.template config/config.js.template-old
+												fi
+											fi
+										fi
 										# if this is v 2.11 or higher
 										newver=$(grep -m1 version $keyfile | awk -F\" '{print $4}')
 										# no compound compare for strings, use not of reverse
 										# greater than or equal  means not less than
 										if [ ! "$newver" \< "2.11.0" ]; then
-										# if one of the older devices, fix the start script to execute in serveronly mode
-										if [ "$arch" == "armv6l" ]; then
-											# fixup the start script
-											sed '/start/ c \    "start\"\:\"./run-start.sh $1\",' < $keyfile 	>new_package.json
-											if [ -s new_package.json ]; then
-												cp new_package.json $keyfile
-												rm new_package.json
-												echo "$keyfile update for armv6l completed ok" >>$logfile
-											else
-												echo "$keyfile update for armv6l failed " >>$logfile
+											# if one of the older devices, fix the start script to execute in serveronly mode
+											if [ "$arch" == "armv6l" ]; then
+												# fixup the start script
+												sed '/start/ c \    "start\"\:\"./run-start.sh $1\",' < $keyfile 	>new_package.json
+												if [ -s new_package.json ]; then
+													cp new_package.json $keyfile
+													rm new_package.json
+													echo "$keyfile update for armv6l completed ok" >>$logfile
+												else
+													echo "$keyfile update for armv6l failed " >>$logfile
+												fi
+												curl -sL https://raw.githubusercontent.com/sdetweil/MagicMirror_scripts/master/run-start.sh >run-start.sh
+												chmod +x run-start.sh
+												# add fix to disable chromium update checks for a year from time started
+												sudo touch /etc/chromium-browser/customizations/01-disable-update-check;echo CHROMIUM_FLAGS=\"\$\{CHROMIUM_FLAGS\} --check-for-update-interval=31536000\" | sudo tee /etc/chromium-browser/customizations/01-disable-update-check >/dev/null
+											elif [ "$arch" == "x86_64" -a "." == 'buster.' ]; then
+												cd fonts
+												sed '/roboto-fontface/ c \    "roboto-fontface": "latest"' < $keyfile 	>new_package.json
+												if [ -s new_package.json ]; then
+													cp new_package.json $keyfile
+													rm new_package.json
+													echo "$keyfile update for x86 fontface completed ok" >>$logfile
+												fi
+												cd -
 											fi
-											curl -sL https://raw.githubusercontent.com/sdetweil/MagicMirror_scripts/master/run-start.sh >run-start.sh
-											chmod +x run-start.sh
-											# add fix to disable chromium update checks for a year from time started
-											sudo touch /etc/chromium-browser/customizations/01-disable-update-check;echo CHROMIUM_FLAGS=\"\$\{CHROMIUM_FLAGS\} --check-for-update-interval=31536000\" | sudo tee /etc/chromium-browser/customizations/01-disable-update-check >/dev/null
-										elif [ "$arch" == "x86_64" -a "." == 'buster.' ]; then
-											cd fonts
-											sed '/roboto-fontface/ c \    "roboto-fontface": "latest"' < $keyfile 	>new_package.json
-											if [ -s new_package.json ]; then
-												cp new_package.json $keyfile
-												rm new_package.json
-												echo "$keyfile update for x86 fontface completed ok" >>$logfile
-											fi
-											cd -
-										fi
 										fi
 										if [ $newver == '2.11.0' ]; then
 										npm install eslint
