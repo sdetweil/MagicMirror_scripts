@@ -1,4 +1,15 @@
-const config = require('../config/config.js');const fs=require('fs');
+const path = require('path');
+const Module = require('module');
+const fs=require('fs')
+// config.js can contain ${VARIABLES} since 2.35.0. Their values don't matter here, so use 0
+const file = path.resolve(__dirname, '../config/config.js');
+const source = fs.readFileSync(file, 'utf8').replace(/\$\{[A-Za-z_]\w*\}/g, '0');
+const loaded = new Module(file);
+loaded.filename = file;
+loaded.paths = Module._nodeModulePaths(path.dirname(file));
+loaded._compile(source, file);
+const config = loaded.exports;
+
 var hash = {}
 for(let m of config.modules){
 	if(!(m.disabled || false)){
@@ -14,6 +25,6 @@ for(let m of config.modules){
 			 }
 		 }
 	 }
-	 catch (ex) {}
+	 catch (ex) { }
   } 
 }

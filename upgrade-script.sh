@@ -1061,16 +1061,16 @@ if [ -d ~/$mfn ]; then
 											sudo chmod 4755 node_modules/electron/dist/chrome-sandbox 2>/dev/null
 										fi
 										# check if old version was less than 2.35
-										$(verlte "2.35.0" "$local_version")
-										r=$?
-										if [ $r == 1 ]; then
+										#$(verlte "2.35.0" "$local_version")
+										#r=$?
+										#if [ $r == 1 ]; then
 											# does the config.js.template file exist
 											# it is no longer used
 											if [ -e config/config.js.template ]; then
 												echo "the config.js.template function is now done directly with config.js"
 												echo "the config.env is used unchanged"
 												echo "to do this, you copy config.js.template to config.js, and edit config.js from now on"
-												echo  -e \n
+												echo  -e
 												read -p "want me to do the copy for you now?  (y/N)?" template_choice
 												template_choice="${template_choice:=n}"
 												if [ ${template_choice,,} == 'y' ]; then
@@ -1078,7 +1078,7 @@ if [ -d ~/$mfn ]; then
 													mv -f config/config.js.template config/config.js.template-old
 												fi
 											fi
-										fi
+										#fi
 										# if this is v 2.11 or higher
 										newver=$(grep -m1 version $keyfile | awk -F\" '{print $4}')
 										# no compound compare for strings, use not of reverse
@@ -1383,6 +1383,7 @@ if [ -d ~/$mfn ]; then
 	fi
 	# return to original folder
 	cd - >/dev/null
+	echo "Note:  the newer versions of Electron(Ver 45 and up), download the binary the first time, which may take a while"
 	date +"Upgrade ended - %a %b %e %H:%M:%S %Z %Y" >>$logfile
 else
 	echo It appears MagicMirror has not been installed on this system
